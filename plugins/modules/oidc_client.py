@@ -80,15 +80,19 @@ options:
             - Client Launch URL shown in the Pocket ID UI (maps to C(launchURL) in the API).
             - Should deep-link to the OIDC initiation flow when possible.
             - If omitted, an existing client's launch URL is left unchanged rather
-              than cleared, matching the behaviour of I(callback_urls).
+              than cleared, matching the behaviour of I(callback_urls). Pass an
+              empty string to clear it.
         type: str
         required: false
     logo_url:
         description:
             - URL of the service logo image to download and upload to Pocket ID.
-            - The image is downloaded from this URL and uploaded as the client logo via the Pocket ID logo endpoint.
-            - Recommended source is the selfhst icons CDN, e.g. C(https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/<service>.png).
-            - Logo is only uploaded when the client has no logo (C(hasLogo) is false). Use I(force_logo_update) to override.
+            - The image is downloaded from this URL and uploaded as the client logo via the
+              Pocket ID logo endpoint.
+            - Recommended source is the selfhst icons CDN, e.g.
+              C(https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/<service>.png).
+            - Logo is only uploaded when the client has no logo (C(hasLogo) is false).
+              Use I(force_logo_update) to override.
             - Ignored in check mode.
         type: str
         required: false
@@ -177,7 +181,6 @@ from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.tvdinner.pocket_id.plugins.module_utils.common import (
     pocket_id_argument_spec,
     get_client_from_module,
-    normalize_list,
     lists_equal,
 )
 from ansible_collections.tvdinner.pocket_id.plugins.module_utils.client import PocketIDError
@@ -206,7 +209,8 @@ def build_client_data(module, existing=None):
         'isPublic': module.params['is_public'],
         'pkceEnabled': module.params['pkce_enabled'],
     }
-    if module.params.get('launch_url'):
+    if module.params.get('launch_url') is not None:
+        # An explicit empty string clears the launch URL.
         data['launchURL'] = module.params['launch_url']
     elif existing and existing.get('launchURL'):
         # Same rule as the URL lists above: unspecified means "leave alone",

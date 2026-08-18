@@ -6,10 +6,13 @@ from __future__ import absolute_import, division, print_function
 __metaclass__ = type
 
 from ansible_collections.tvdinner.core.plugins.module_utils.client import TVDinnerError as PocketIDError  # noqa: F401
-from ansible_collections.tvdinner.core.plugins.module_utils.common import (
+from ansible_collections.tvdinner.core.plugins.module_utils.common import (  # noqa: F401
     client_from_module,
     connection_argument_spec,
+    normalize_list,
 )
+
+
 def pocket_id_argument_spec():
     """Return the common connection argument spec for pocket_id modules."""
     return connection_argument_spec('pocket_id_url', 'pocket_id_api_key')
@@ -19,17 +22,6 @@ def get_client_from_module(module):
     """Create a PocketIDClient from module params."""
     from ansible_collections.tvdinner.pocket_id.plugins.module_utils.client import PocketIDClient
     return client_from_module(module, PocketIDClient, 'pocket_id_url', 'pocket_id_api_key')
-
-
-def normalize_list(value):
-    """
-    Normalize a list for comparison.
-
-    Sorts the list and removes duplicates.
-    """
-    if value is None:
-        return []
-    return sorted(set(value))
 
 
 def normalize_oidc_client(client):

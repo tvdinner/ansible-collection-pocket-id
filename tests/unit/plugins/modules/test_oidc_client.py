@@ -248,6 +248,23 @@ class TestOIDCClientUpdate:
 
     @patch.object(oidc_client, 'get_client_from_module')
     @patch.object(oidc_client, 'AnsibleModule')
+    def test_empty_launch_url_clears_it(self, mock_am, mock_gcm):
+        live = {**EXISTING_CLIENT, 'launchURL': 'https://myapp.example.com/'}
+        mod, res = _make_module({'launch_url': ''})
+        mock_am.return_value = mod
+        client = MagicMock()
+        mock_gcm.return_value = client
+        client.get_oidc_client.return_value = live
+        client.update_oidc_client.return_value = {**live, 'launchURL': ''}
+
+        oidc_client.run_module()
+
+        assert res['exit']['changed'] is True
+        sent = client.update_oidc_client.call_args[0][1]
+        assert sent['launchURL'] == ''
+
+    @patch.object(oidc_client, 'get_client_from_module')
+    @patch.object(oidc_client, 'AnsibleModule')
     def test_omitted_launch_url_is_left_alone(self, mock_am, mock_gcm):
         """Silence must not clear a launch URL set elsewhere.
 

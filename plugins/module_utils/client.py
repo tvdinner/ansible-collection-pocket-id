@@ -5,6 +5,12 @@
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
 
+import json
+
+from ansible.module_utils.common.text.converters import to_native
+from ansible.module_utils.six.moves.urllib.error import HTTPError
+from ansible.module_utils.urls import Request
+
 from ansible_collections.tvdinner.core.plugins.module_utils.client import (
     AUTH_HEADER, RESTClient,
     TVDinnerError as PocketIDError,
@@ -19,8 +25,8 @@ class PocketIDClient(RESTClient):
     """
 
     def __init__(self, url, token, **kwargs):
-        super(PocketIDClient, self).__init__(url, token, auth_style=AUTH_HEADER,
-                 auth_header_name='X-API-KEY', **kwargs)
+        super(PocketIDClient, self).__init__(
+            url, token, auth_style=AUTH_HEADER, auth_header_name='X-API-KEY', **kwargs)
 
     # ========== OIDC Client Methods ==========
 
@@ -187,10 +193,8 @@ class PocketIDClient(RESTClient):
         )
 
         upload_url = '{}/api/oidc/clients/{}/logo'.format(self.base_url, internal_id)
-        headers = {
-            'X-API-KEY': self.api_key,
-            'Content-Type': 'multipart/form-data; boundary=' + boundary,
-        }
+        headers = dict(self._auth_headers())
+        headers['Content-Type'] = 'multipart/form-data; boundary=' + boundary
 
         try:
             self._request.open(
@@ -207,7 +211,7 @@ class PocketIDClient(RESTClient):
                 error_data = json.loads(content) if content else {}
                 message = error_data.get('message', str(e))
             except (ValueError, TypeError):
-                message = content.decode('utf-8') if content else str(e)
+                message = to_native(content, errors='surrogate_or_replace') if content else str(e)
             raise PocketIDError(
                 "Failed to upload logo: {}".format(message),
                 status_code=e.code,
@@ -521,4 +525,3 @@ class PocketIDClient(RESTClient):
             f'/api/oidc/clients/{client_id}/allowed-user-groups',
             data={'userGroupIds': list(group_ids)},
         )
-

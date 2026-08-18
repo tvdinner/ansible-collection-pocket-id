@@ -19,3 +19,11 @@ issues: https://gitea.stump.rocks/tvdinner/ansible-collection-pocket-id/issues
 description: Manage Pocket ID OIDC clients, users, groups and custom claims.
 dependencies:
   tvdinner.core: '>=1.0.0'
+build_ignore:
+  - build
+  - ci-core
+  - tests
+  - .gitea
+  - .gitignore
+  - .yamllint
+  - Makefile

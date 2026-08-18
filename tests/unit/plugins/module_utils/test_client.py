@@ -7,7 +7,7 @@ __metaclass__ = type
 
 import json
 import pytest
-from unittest.mock import patch, MagicMock, PropertyMock
+from unittest.mock import patch, MagicMock
 
 from ansible_collections.tvdinner.pocket_id.plugins.module_utils.client import (
     PocketIDClient,
@@ -290,7 +290,7 @@ class TestCustomClaimsMethods:
     def test_set_user_custom_claims(self):
         claims = [{'key': 'role', 'value': 'admin'}]
         self.client.request.return_value = claims
-        result = self.client.set_user_custom_claims('uid1', claims)
+        self.client.set_user_custom_claims('uid1', claims)
         self.client.request.assert_called_once_with(
             'PUT', '/api/custom-claims/user/uid1', data=claims
         )
@@ -306,7 +306,7 @@ class TestCustomClaimsMethods:
     def test_set_group_custom_claims(self):
         claims = [{'key': 'tier', 'value': 'gold'}]
         self.client.request.return_value = claims
-        result = self.client.set_group_custom_claims('gid1', claims)
+        self.client.set_group_custom_claims('gid1', claims)
         self.client.request.assert_called_once_with(
             'PUT', '/api/custom-claims/user-group/gid1', data=claims
         )
@@ -384,3 +384,34 @@ def test_request_disables_netrc():
     ) as req_cls:
         PocketIDClient('https://id.example.com/', 'tok')
     req_cls.assert_called_once_with(use_netrc=False)
+
+
+class TestUploadClientLogo:
+    """upload_client_logo drives the raw Request path (multipart, not JSON)."""
+
+    def test_uploads_downloaded_image_with_api_key_header(self):
+        client = _client()
+        download = MagicMock()
+        download.read.return_value = b'\x89PNG'
+        with patch(
+            'ansible_collections.tvdinner.pocket_id.plugins.module_utils.client.Request'
+        ) as req_cls, patch.object(client._request, 'open') as upload:
+            req_cls.return_value.open.return_value = download
+            client.upload_client_logo('uuid-1', 'https://cdn.example.com/app.png')
+
+        kwargs = upload.call_args[1]
+        assert kwargs['method'] == 'POST'
+        assert kwargs['url'] == 'https://id.example.com/api/oidc/clients/uuid-1/logo'
+        assert kwargs['headers']['X-API-KEY'] == 'test-key'
+        assert kwargs['headers']['Content-Type'].startswith('multipart/form-data; boundary=')
+        assert b'\x89PNG' in kwargs['data']
+        assert b'filename="logo.png"' in kwargs['data']
+
+    def test_download_failure_is_pocket_id_error(self):
+        client = _client()
+        with patch(
+            'ansible_collections.tvdinner.pocket_id.plugins.module_utils.client.Request'
+        ) as req_cls:
+            req_cls.return_value.open.side_effect = OSError('unreachable')
+            with pytest.raises(PocketIDError, match='Failed to download logo'):
+                client.upload_client_logo('uuid-1', 'https://cdn.example.com/app.svg')
